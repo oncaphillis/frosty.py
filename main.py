@@ -1,7 +1,9 @@
 # Libraries needed (pandas is not standard and must be installed in Python)
+from pathlib import Path
 from textwrap import indent
-
+import os
 import requests
+import sys
 import json
 
 class Frosty:
@@ -29,7 +31,7 @@ class Frosty:
             'geometry' : 'POLYGON(({}))'.format(self.__getPolygonString(coords))
         }
 
-        print(" >> IN::\n{}\n << IN:\n".format(json.dumps(parameters,indent=4)))
+        print(" >> IN::\n{}\n{}\n << IN:\n".format(Frosty.CLIENT_ID,json.dumps(parameters,indent=4)))
         rsp = requests.get(endpoint, parameters, auth=(Frosty.CLIENT_ID,'')).json()
 
         print(' >> OUT::\n{}\n << OUT::'.format(json.dumps(rsp,indent=4)))
@@ -53,8 +55,19 @@ test_coordinates = [
     [8.497947168131038, 57.97374010497002  ]
 ]
 
+h = os.path.join(Path.home(),'frosty_client.txt')
+if not os.path.exists(h):
+    print(f" !! {h} does not exist",file=sys.stderr)
+    sys.exit(1)
 
-os.path.
+with open(h,"r") as clientIdFile:
+    Frosty.CLIENT_ID = clientIdFile.readline().strip()
+
+if len(Frosty.CLIENT_ID) != 36:
+    print(f" !! '{h}' expected first line to be exactly 36 chars, found{len(Frosty.CLIENT_ID)}",file=sys.stderr)
+
+    sys.exit(1)
+
 # Frosty.CLIENT_ID = 'foo'
 fr = Frosty()
-fr.getStationsInPolygon(test_coordinates)
+st = fr.getStationsInPolygon(test_coordinates)
