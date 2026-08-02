@@ -36,12 +36,19 @@ class Frosty:
 
         print(' >> OUT::\n{}\n << OUT::'.format(json.dumps(rsp,indent=4)))
 
-        if not 'error' in rsp:
-            data = rsp['data']
-        else:
+        if 'error' in rsp:
             raise RuntimeError("Failed to pull stations for coords\nReason:{}\n{}"
               .format(rsp['error']['message'],
                       rsp['error']['reason']))
+        rtn=[]
+
+        data = rsp['data']
+
+        for rec in data:
+            rtn.append(rec['id'])
+
+        return rtn
+
 ##
 ##
 ##
@@ -71,3 +78,4 @@ if len(Frosty.CLIENT_ID) != 36:
 # Frosty.CLIENT_ID = 'foo'
 fr = Frosty()
 st = fr.getStationsInPolygon(test_coordinates)
+print(f" -- Found {len(st)} stations")
