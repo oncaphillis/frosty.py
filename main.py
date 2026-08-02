@@ -1,0 +1,60 @@
+# Libraries needed (pandas is not standard and must be installed in Python)
+from textwrap import indent
+
+import requests
+import json
+
+class Frosty:
+    CLIENT_ID:str = 'foo'
+    BASE_URL:str = 'https://frost.met.no/'
+
+    def __init__(self):
+        self.__verbose = True
+
+    def __getPolygonString(self,coords:list):
+        polygonString=""
+        first = True
+        for rct in coords:
+            polygonString = (polygonString +
+                             ('' if first else ", ") +
+                             "{} {}".format(rct[0], rct[1]))
+            first = False
+
+        return polygonString
+
+    def getStationsInPolygon(self,coords:list):
+        endpoint = '{}/sources/v0.jsonld'.format(Frosty.BASE_URL)
+        parameters = {
+            'types' : 'SensorSystem',
+            'geometry' : 'POLYGON(({}))'.format(self.__getPolygonString(coords))
+        }
+
+        print(" >> IN::\n{}\n << IN:\n".format(json.dumps(parameters,indent=4)))
+        rsp = requests.get(endpoint, parameters, auth=(Frosty.CLIENT_ID,'')).json()
+
+        print(' >> OUT::\n{}\n << OUT::'.format(json.dumps(rsp,indent=4)))
+
+        if not 'error' in rsp:
+            data = rsp['data']
+        else:
+            raise RuntimeError("Failed to pull stations for coords\nReason:{}\n{}"
+              .format(rsp['error']['message'],
+                      rsp['error']['reason']))
+##
+##
+##
+
+test_coordinates = [
+    [5.992728166721567, 58.252305301455586 ],
+    [4.696167455465764, 58.90521313717829  ],
+    [4.696167455465764, 59.623880811930604 ],
+    [6.893727983017941, 59.90050926772168  ],
+    [8.607825194508637, 58.95057492246511  ],
+    [8.497947168131038, 57.97374010497002  ]
+]
+
+
+os.path.
+# Frosty.CLIENT_ID = 'foo'
+fr = Frosty()
+fr.getStationsInPolygon(test_coordinates)
