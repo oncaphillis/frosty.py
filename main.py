@@ -13,6 +13,29 @@ class Frosty:
     def __init__(self):
         self.__verbose = True
 
+    def elements(self):
+        """
+        :return:
+        """
+        endpoint = '{}/elements/v0.jsonld'.format(Frosty.BASE_URL)
+        parameters = {
+        }
+        rslt = self.__execute(endpoint,parameters)
+        return rslt
+
+    def getStationsInPolygon(self,coords:list):
+        endpoint = '{}/sources/v0.jsonld'.format(Frosty.BASE_URL)
+        parameters = {
+            'types' : 'SensorSystem',
+            'geometry' : 'POLYGON(({}))'.format(self.__createPolygonString(coords))
+        }
+
+        data = self.__execute(endpoint,parameters)
+        rtn=[]
+        for rec in data:
+            rtn.append(rec['id'])
+
+        return rtn
     def __getPolygonString(self,coords:list):
         polygonString=""
         first = True
@@ -24,30 +47,29 @@ class Frosty:
 
         return polygonString
 
-    def getStationsInPolygon(self,coords:list):
-        endpoint = '{}/sources/v0.jsonld'.format(Frosty.BASE_URL)
-        parameters = {
-            'types' : 'SensorSystem',
-            'geometry' : 'POLYGON(({}))'.format(self.__getPolygonString(coords))
-        }
+    def __createPolygonString(self, coords:list):
+        polygonString=""
+        first = True
+        for rct in coords:
+            polygonString = (polygonString +
+                             ('' if first else ", ") +
+                             "{} {}".format(rct[0], rct[1]))
+            first = False
 
-        print(" >> IN::\n{}\n{}\n << IN:\n".format(Frosty.CLIENT_ID,json.dumps(parameters,indent=4)))
-        rsp = requests.get(endpoint, parameters, auth=(Frosty.CLIENT_ID,'')).json()
+        return polygonString
 
-        print(' >> OUT::\n{}\n << OUT::'.format(json.dumps(rsp,indent=4)))
+    def __execute(self,url:str,args:dict):
+        print(" >> IN::\n{}\n{}\n << IN:\n".format(Frosty.CLIENT_ID, json.dumps(args, indent=4)))
+        rsp = requests.get(url, args, auth=(Frosty.CLIENT_ID, '')).json()
+
+        print(' >> OUT::\n{}\n << OUT::'.format(json.dumps(rsp, indent=4)))
 
         if 'error' in rsp:
             raise RuntimeError("Failed to pull stations for coords\nReason:{}\n{}"
-              .format(rsp['error']['message'],
-                      rsp['error']['reason']))
-        rtn=[]
+                               .format(rsp['error']['message'],
+                                       rsp['error']['reason']))
 
-        data = rsp['data']
-
-        for rec in data:
-            rtn.append(rec['id'])
-
-        return rtn
+        return rsp['data']
 
 ##
 ##
@@ -78,4 +100,5 @@ if len(Frosty.CLIENT_ID) != 36:
 # Frosty.CLIENT_ID = 'foo'
 fr = Frosty()
 st = fr.getStationsInPolygon(test_coordinates)
-print(f" -- Found {len(st)} stations")
+el = fr.elements()
+print(f" -- Found {len(st)}/{len(el)} stations/elements")
